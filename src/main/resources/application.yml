@@ -1,0 +1,100 @@
+server:
+  port: 8080
+spring:
+  messages:
+    encoding: UTF-8
+  docker:
+    compose:
+      enabled: true
+      file: docker-compose.yml
+      lifecycle-management: start_and_stop
+  main:
+    allow-circular-references: true
+  application:
+    name: ETLDataProcessor
+  data:
+    rest:
+      base-path: /rest
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${PG_DATABASE:-ETLDataProcessor_mainDb}
+    username: ${PG_USERNAME:-postgres}
+    password: ${PG_PASSWORD:-postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    generate-ddl: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: true
+    open-in-view: true
+  shell:
+    interactive:
+      enabled: true
+    script:
+      enabled: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    create-schemas: true
+    default-schema: etldataprocessor
+    locations: classpath:db/migration
+management:
+  endpoints:
+    access:
+      default: read_only
+    web:
+      exposure:
+        include: "*"
+      base-path: /monitor
+  health:
+    defaults:
+      enabled: true
+    rabbit:
+      enabled: true
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+app:
+  s3:
+    endpoint: ${S3_ENDPOINT:-http://localhost:9000}
+    access-key: ${S3_ACCESS_KEY:-D6vGeP7srkquoWozHE1o}
+    secret-key: ${S3_SECRET_KEY:-J5uLyy7cCzGFexhviadFUf5bUrrbHs8EZIAPW8Nr}
+    bucket-name: ${S3_BUCKET_NAME:-price-files}
+    region: ${S3_REGION:-ru-moscow-1}
+  rabbitmq:
+    exchange-name: etl-e
+    queue-name: etl-q
+    queue-type: quorum
+    delivery-limit: 3
+    message-ttl: 43200000
+    routing-key: data.item.*
+    dl-exchange-name: etl-dle
+    dl-queue-name: etl-dlq
+    dl-queue-type: classic
+    dl-message-ttl: 86400000
+    dl-routing-key: dl.data.item.*
+    s3-event-exchange-name: s3minio.direct
+    s3-event-queue-name: s3minio.event.queue
+    s3-event-queue-type: classic
+    s3-event-routing-key: s3minio.pricat.events
+    s3-event-consumer-enabled: true
+    retry-max-attempts: 3
+    retry-initial-interval: 2000
+    retry-multiplier: 2
+    retry-max-interval: 10000
+    batch-size: 20
+logging:
+  level:
+    ru.pricat: DEBUG
+    org.springframework.amqp: INFO
+    org.springframework.integration: INFO
+    software.amazon.awssdk: INFO
+  file:
+    name: logs/etldataprocessor.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
